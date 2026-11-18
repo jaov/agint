@@ -122,3 +122,29 @@ Operational details learned:
 * The guest's agint binds inside the VM; the host connects to the guest IP, not
   to `127.0.0.1`, so no host port forwarding is involved.
 
+## Permanent VM remote
+
+Making the test VM durable required a few host-side details:
+
+* Host root had under 2 GB free, but the NAS share has plenty. The VM state
+  directory (`disk.qcow2` plus image cache) lives on
+  `/mnt/totalnet/archivos/agint-vm`; libvirt/qemu could open the qcow2 there
+  without extra AppArmor work.
+* `vmlite` does not record a state directory in the config, so every subcommand
+  (`up`, `ssh`, `scp`, `status`, `inspect`, `destroy`) needs the same
+  `-state-dir`; `scripts/vm.sh` always passes it.
+* A stable address comes from a libvirt DHCP reservation keyed on the guest MAC
+  (`virsh net-update default add ip-dhcp-host ... --live --config`). Persisting
+  it in the network config is what makes it survive host reboots; the guest has
+  to restart once to pick up the new lease.
+* `virsh autostart` plus an enabled systemd unit inside the guest make the
+  remote come back after reboots. The image is re-downloaded if the cache is
+  gone, so the reserved IP and guest disk are the only state that must persist.
+* Provisioning runs a generated shell script uploaded to the guest and executed
+  with `sudo -n`; running the agint CLI as the `agint` OS user (`sudo -u agint`)
+  keeps `/var/lib/agint` ownership consistent with `User=agint` and
+  `StateDirectory=agint`.
+* Each deploy rotates the API token and writes it to a `0600` file on the host,
+  so tests never reuse a stale credential.
+
+

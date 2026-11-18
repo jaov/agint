@@ -139,6 +139,28 @@ Retries back off at 1s/5s/15s with a 10s request timeout. A slow webhook
 consumer never blocks a push: the queue is bounded and drops (with a log line)
 when full.
 
+## Permanent test remote (VM)
+
+`scripts/vm.sh` maintains a long-lived Ubuntu VM that runs agint under systemd:
+
+```sh
+scripts/vm.sh up       # create/start the VM, deploy agint, create the repo
+scripts/vm.sh deploy   # rebuild and redeploy the binary, rotate the API token
+scripts/vm.sh status   # VM, service, and API state
+scripts/vm.sh remote   # configure the local "vm" remote and its ssh command
+scripts/vm.sh token    # print the API token
+```
+
+Defaults: `ssh://agint@192.168.122.50:2222/agint/agint.git` and
+`http://192.168.122.50:8080`. The VM disk and image cache live on persistent
+storage (`/mnt/totalnet/archivos/agint-vm`), while the client key and token live
+under `~/.local/share/agint-vm`. The address is a reserved DHCP lease, the VM
+autostarts with libvirt, and `agint.service` is enabled inside the guest, so the
+remote survives host and guest reboots once the share is mounted.
+
+Override locations with `AGINT_VM_STATE_DIR`, `AGINT_VM_CONFIG_DIR`,
+`AGINT_VM_NAME`, `AGINT_VM_IP`, and `AGINT_VM_REMOTE`.
+
 ## Design notes
 
 * **Primitives over methods.** `internal/git` is a store over the git CLI;
