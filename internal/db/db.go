@@ -98,8 +98,23 @@ var migration = []string{
 		secret TEXT NOT NULL,
 		FOREIGN KEY(repo_id) REFERENCES repositories(id) ON DELETE CASCADE
 	)`,
+	`CREATE TABLE IF NOT EXISTS issues (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		repo_id INTEGER NOT NULL,
+		number INTEGER NOT NULL,
+		author_id INTEGER NOT NULL,
+		title TEXT NOT NULL,
+		body TEXT NOT NULL,
+		state TEXT NOT NULL DEFAULT 'open',
+		created_at TEXT NOT NULL,
+		closed_at TEXT,
+		UNIQUE(repo_id, number),
+		FOREIGN KEY(repo_id) REFERENCES repositories(id) ON DELETE CASCADE,
+		FOREIGN KEY(author_id) REFERENCES users(id) ON DELETE CASCADE
+	)`,
 	`CREATE INDEX IF NOT EXISTS idx_users_token ON users(api_token_hash)`,
 	`CREATE INDEX IF NOT EXISTS idx_webhooks_repo ON webhooks(repo_id)`,
+	`CREATE INDEX IF NOT EXISTS idx_issues_repo_state ON issues(repo_id, state, number)`,
 }
 
 func (d *DB) migrate(ctx context.Context) error {
