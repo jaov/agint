@@ -97,7 +97,7 @@ curl -sS -H "Authorization: Bearer $TOKEN" \
   "$API/repos/$OWNER/$REPO/pulls/$PR/revisions"
 git fetch "$REMOTE" \
   "refs/pulls/$PR/revisions/*:refs/remotes/$REMOTE/pr-$PR-revisions/*"
-git range-diff <old-head> <new-head>
+git range-diff <old-head>...<new-head>
 ```
 
 ## Editors

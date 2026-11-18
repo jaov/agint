@@ -121,7 +121,7 @@ only for `ls-remote`) so command results stay deterministic.
 
 - A pull pins `head_sha` at open so a later push cannot change what is under
   review. `refresh` re-pins base/head and records the new head in
-  `pull_revisions`; `git range-diff <old> <new>` then shows reviewer-relevant
+  `pull_revisions`; `git range-diff <old>...<new>` then shows reviewer-relevant
   deltas.
 - Size is measured as `additions + deletions` from `git diff --numstat
   base...head`, plus file count. Binary entries add one file and zero lines.
