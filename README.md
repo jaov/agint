@@ -1,0 +1,161 @@
+# forge
+
+A single-binary, agent-first Git forge. Embedded SSH for Git transport, a small
+JSON API over HTTP, bare repositories on disk, and SQLite for metadata. No HTML,
+no JavaScript, no frontend, no ORM.
+
+## Build and run
+
+```sh
+go build ./cmd/forge
+
+# Create the first user; the token is printed once.
+./forge user create -data-dir ./data -username alice > token.txt
+
+# Register a public key for that user.
+./forge key add -data-dir ./data -username alice -key ~/.ssh/id_ed25519.pub
+
+# Serve SSH on :2222 and HTTP on :8080.
+./forge serve -data-dir ./data
+```
+
+Configuration is flags plus environment variables:
+
+| Flag | Environment | Default |
+| --- | --- | --- |
+| `-data-dir` | `FORGE_DATA_DIR` | `data` |
+| `-ssh-addr` | `FORGE_SSH_ADDR` | `:2222` |
+| `-http-addr` | `FORGE_HTTP_ADDR` | `:8080` |
+| `-host-key` | `FORGE_HOST_KEY` | `<data-dir>/host_key` |
+| | `FORGE_INTERNAL_URL` | derived from the HTTP listener |
+| | `FORGE_LOG_LEVEL` | `info` |
+
+On first boot the server generates an ed25519 host key. Repositories live at
+`<data-dir>/repos/<owner>/<name>.git`; the database is `<data-dir>/forge.db`.
+
+## Using it
+
+Repositories are namespaced by owner. Create one with the API, then use normal
+Git over SSH:
+
+```sh
+TOKEN=$(cat token.txt)
+
+curl -sS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"demo"}' http://127.0.0.1:8080/api/v1/repos
+
+git clone ssh://alice@127.0.0.1:2222/alice/demo.git
+cd demo
+git commit --allow-empty -m "hello"
+git push origin main
+```
+
+The SSH user name in the URL is ignored: the presented key decides who you are.
+The repository owner may push; any registered user may clone.
+
+### Endpoints
+
+All `/api/v1` endpoints require `Authorization: Bearer <token>`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/repos` | Create `<owner>/<name>` (`{"name","default_branch"}`). |
+| `POST` | `/api/v1/keys` | Register an SSH public key (`{"public_key"}`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/stat/{base}/{head}` | `git diff --stat` as `text/plain`. |
+| `GET` | `/api/v1/repos/{owner}/{name}/diff/{base}/{head}?u=3` | Unified diff as `text/plain` (context 0-25). |
+| `POST` | `/api/v1/repos/{owner}/{name}/patch?base=&branch=&message=` | Apply a raw unified diff, commit it, advance the branch. |
+| `POST` | `/api/v1/repos/{owner}/{name}/webhooks` | Add a webhook target (`{"target_url"}`), returns the secret once. |
+| `POST` | `/internal/hooks/post-receive` | Loopback-only push hook receiver. |
+
+Refs containing slashes can be passed as `?base=`/`?head=` query parameters
+instead of path segments.
+
+### Reading context for an agent
+
+```sh
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8080/api/v1/repos/alice/demo/diff/main~1/main?u=3"
+```
+
+### Applying a patch
+
+Patches are applied inside a throwaway `git worktree`, committed with the
+token owner's identity, and the target branch is advanced with a compare-and-swap.
+If the branch exists, the patch is applied on top of the branch tip, so a stale
+base can never rewind history.
+
+```sh
+git diff > change.patch
+curl -sS -X POST -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: text/plain' --data-binary @change.patch \
+  "http://127.0.0.1:8080/api/v1/repos/alice/demo/patch?base=main&branch=feature&message=add+feature"
+```
+
+A clean application returns `200` with `branch`, `base`, `commit`, `oldrev`, and
+`files`. Conflicts return `422`:
+
+```json
+{"error":"patch_conflict","files":["file.txt"],"detail":"..."}
+```
+
+A new branch plus patch application is the primitive pull-request flow: apply to
+a feature branch, review the diff, then apply the follow-up to the default
+branch.
+
+### Webhooks
+
+```sh
+curl -sS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"target_url":"https://example.test/hook"}' \
+  http://127.0.0.1:8080/api/v1/repos/alice/demo/webhooks
+```
+
+The response includes the generated `secret`. Deliveries are asynchronous, signed
+with HMAC-SHA256 over the exact body:
+
+```
+X-Forge-Signature-256: sha256=<hex digest>
+```
+
+Payload:
+
+```json
+{
+  "event": "push",
+  "repo": "alice/demo",
+  "oldrev": "…",
+  "newrev": "…",
+  "refname": "refs/heads/main",
+  "received_at": "2026-11-18T10:00:00Z"
+}
+```
+
+Retries back off at 1s/5s/15s with a 10s request timeout. A slow webhook
+consumer never blocks a push: the queue is bounded and drops (with a log line)
+when full.
+
+## Design notes
+
+* **Primitives over methods.** `internal/git` is a store over the git CLI;
+  `internal/webhook` is one queue plus one signer; the API composes them.
+* **No shell.** Git is always invoked via `exec.Command` after name/ref
+  validation. Repository names must match `^[a-zA-Z0-9][a-zA-Z0-9_-]*$`.
+* **Write isolation.** Patches never touch bare repositories directly; they run
+  in temporary worktrees that are always removed.
+* **Loopback-only internals.** `/internal/*` returns 404 unless the request's
+  peer address is loopback.
+* **Few dependencies.** Standard library, `golang.org/x/crypto/ssh`, and
+  `modernc.org/sqlite` (pure Go, no CGO).
+
+## Tests
+
+```sh
+go test ./... -count=1
+go test -race ./... -count=1
+```
+
+`internal/app/app_test.go` is the end-to-end test: it starts the real servers on
+ephemeral ports, registers a generated ed25519 key, runs actual
+`git clone`/`commit`/`push` over SSH, verifies the webhook signature and payload,
+compares `/diff` output byte-for-byte with local `git diff`, applies a patch, and
+checks that a non-owner can clone but not push.
