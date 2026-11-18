@@ -407,7 +407,7 @@ func (s *Server) pullPatch(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) pullRevisions(w http.ResponseWriter, r *http.Request) {
-	_, pull, ok := s.pullFromPath(w, r)
+	repo, pull, ok := s.pullFromPath(w, r)
 	if !ok {
 		return
 	}
@@ -416,11 +416,17 @@ func (s *Server) pullRevisions(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "list pull revisions", err)
 		return
 	}
+	repoDir := s.store.RepoDir(repo.Owner, repo.Name)
 	out := make([]pullRevision, 0, len(revisions))
 	for _, revision := range revisions {
+		ref := pullRevisionRef(pull.Number, revision.HeadSHA)
+		// Repair refs for revisions recorded before revision refs existed.
+		if err := s.store.WriteRef(r.Context(), repoDir, ref, revision.HeadSHA); err != nil {
+			s.log.Warn("ensure pull revision ref", "ref", ref, "error", err)
+		}
 		out = append(out, pullRevision{
 			HeadSHA:   revision.HeadSHA,
-			Ref:       pullRevisionRef(pull.Number, revision.HeadSHA),
+			Ref:       ref,
 			CreatedAt: revision.CreatedAt,
 		})
 	}
