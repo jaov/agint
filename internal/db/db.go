@@ -112,9 +112,41 @@ var migration = []string{
 		FOREIGN KEY(repo_id) REFERENCES repositories(id) ON DELETE CASCADE,
 		FOREIGN KEY(author_id) REFERENCES users(id) ON DELETE CASCADE
 	)`,
+	`CREATE TABLE IF NOT EXISTS pulls (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		repo_id INTEGER NOT NULL,
+		number INTEGER NOT NULL,
+		author_id INTEGER NOT NULL,
+		title TEXT NOT NULL,
+		body TEXT NOT NULL,
+		base_branch TEXT NOT NULL,
+		base_sha TEXT NOT NULL,
+		head_branch TEXT NOT NULL,
+		head_sha TEXT NOT NULL,
+		state TEXT NOT NULL DEFAULT 'open',
+		additions INTEGER NOT NULL DEFAULT 0,
+		deletions INTEGER NOT NULL DEFAULT 0,
+		files INTEGER NOT NULL DEFAULT 0,
+		created_at TEXT NOT NULL,
+		merged_at TEXT,
+		merged_sha TEXT,
+		UNIQUE(repo_id, number),
+		FOREIGN KEY(repo_id) REFERENCES repositories(id) ON DELETE CASCADE,
+		FOREIGN KEY(author_id) REFERENCES users(id) ON DELETE CASCADE
+	)`,
+	`CREATE TABLE IF NOT EXISTS pull_revisions (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		pull_id INTEGER NOT NULL,
+		head_sha TEXT NOT NULL,
+		created_at TEXT NOT NULL,
+		UNIQUE(pull_id, head_sha),
+		FOREIGN KEY(pull_id) REFERENCES pulls(id) ON DELETE CASCADE
+	)`,
 	`CREATE INDEX IF NOT EXISTS idx_users_token ON users(api_token_hash)`,
 	`CREATE INDEX IF NOT EXISTS idx_webhooks_repo ON webhooks(repo_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_issues_repo_state ON issues(repo_id, state, number)`,
+	`CREATE INDEX IF NOT EXISTS idx_pulls_repo_state ON pulls(repo_id, state, number)`,
+	`CREATE INDEX IF NOT EXISTS idx_pull_revisions_pull ON pull_revisions(pull_id, id)`,
 }
 
 func (d *DB) migrate(ctx context.Context) error {
