@@ -88,12 +88,15 @@ git diff --word-diff "main...refs/remotes/$REMOTE/pr-$PR"
 git difftool --tool=difftastic "main...refs/remotes/$REMOTE/pr-$PR"
 ```
 
-`git range-diff` is the “what changed since my last review?” tool. The pull’s
-pinned heads are available at `/pulls/{n}/revisions`:
+`git range-diff` is the “what changed since my last review?” tool. Each pinned
+head is mirrored to `refs/pulls/{n}/revisions/<sha>` so it stays fetchable even
+after a force-push:
 
 ```sh
 curl -sS -H "Authorization: Bearer $TOKEN" \
   "$API/repos/$OWNER/$REPO/pulls/$PR/revisions"
+git fetch "$REMOTE" \
+  "refs/pulls/$PR/revisions/*:refs/remotes/$REMOTE/pr-$PR-revisions/*"
 git range-diff <old-head> <new-head>
 ```
 
@@ -102,10 +105,34 @@ git range-diff <old-head> <new-head>
 - **VS Code / GitLens**: fetch the ref, then compare the PR ref with `main`.
   GitLens shows the full commit and file diff without leaving the editor.
 - **JetBrains**: fetch, then **Git → Compare with Branch** (or compare commits).
-- **Neovim**: `:Git fetch`, then `:Gdiffsplit`/neogit; fugitive can diff the
-  remote-tracking ref directly.
+- **Neovim**: see below; no plugin required for the quick path.
 - **Sublime Merge / Fork / GitKraken**: fetch the ref and open the branch; the
   standard diff is what the client already renders.
+
+### Neovim
+
+The fastest read-only review is the raw diff in a buffer:
+
+```sh
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  "$API/repos/$OWNER/$REPO/pulls/$PR/diff?u=3" > "/tmp/pr-$PR.diff"
+nvim -R "/tmp/pr-$PR.diff"
+```
+
+Run `:set ft=diff` for highlighting, `/^@@` then `n` to walk hunks, and `:q` to
+leave.
+
+For per-file side-by-side review with Vim's built-in diff mode:
+
+```sh
+git config --global difftool.nvim.cmd 'nvim -d "$LOCAL" "$REMOTE"'
+git fetch "$REMOTE" "refs/pulls/$PR/head:refs/remotes/$REMOTE/pr-$PR"
+git difftool --tool=nvim -y "main...refs/remotes/$REMOTE/pr-$PR"
+```
+
+`]c` and `[c` jump between changes, `zo`/`zc` fold, and `:qa` closes each file.
+If fugitive or neogit is installed, fetch the ref with `:Git fetch ...` and open
+it from the status/log view; agint needs no plugin either way.
 
 No agint-specific plugin is needed or provided.
 
