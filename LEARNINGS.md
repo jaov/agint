@@ -100,6 +100,23 @@ only for `ls-remote`) so command results stay deterministic.
   document cannot be migrated until that project is hosted on the instance;
   `POST .../issues` returns 404 otherwise.
 
+## Multiple owners on one instance
+
+- `ssh_keys.public_key` is globally unique across users, so a second owner
+  cannot reuse the first owner's key; generate a dedicated key per owner.
+- Creating a repository authenticates as its owner, so provision that owner and
+  rotate its token before `POST /api/v1/repos`. Store each token separately
+  (`token`, `vmlite.token`).
+- The SSH server maps the presented key to a user and ignores the username in
+  the URL, so each owner needs its own `Host` alias with its own `IdentityFile`.
+  Reusing one alias with different keys would silently authenticate as the
+  wrong owner.
+- Cross-owner feedback works as intended: the `agint` token filed 17 issues on
+  `vmlite/vmlite` without any write access to that repository, while a push
+  attempt with the `agint` key was rejected by the ownership check.
+- Adding the `agint` remote to an existing project must not steal its upstream:
+  `git push agint main` (no `-u`) keeps `origin` as the tracking remote.
+
 ## API tokens
 
 Tokens are 32 random bytes hex-encoded with an `agint_` prefix. Only the

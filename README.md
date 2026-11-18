@@ -195,6 +195,33 @@ Override locations with `AGINT_VM_STATE_DIR`, `AGINT_VM_CONFIG_DIR`,
 The vmlite friction encountered while building this workflow is documented in
 [`docs/vmlite-feedback.md`](docs/vmlite-feedback.md).
 
+### Additional owners
+
+The instance is multi-owner. Each owner has its own key, token, and SSH alias:
+
+| Owner | Repo | SSH URL | Credentials |
+| --- | --- | --- | --- |
+| `agint` | `agint/agint` | `ssh://agint@agint-test/agint/agint.git` | `client_ed25519`, `token` |
+| `vmlite` | `vmlite/vmlite` | `ssh://vmlite@agint-vmlite/vmlite/vmlite.git` | `vmlite_ed25519`, `vmlite.token` |
+
+Credential paths are relative to `~/.local/share/agint-vm/`. To add another
+owner:
+
+1. Generate a new key: `ssh-keygen -t ed25519 -N '' -f ~/.local/share/agint-vm/NAME_ed25519`.
+2. Upload the public key and, inside the guest as the forge OS user, run
+   `agint user create -username NAME`, `agint key add -username NAME -key …`, and
+   `agint user token -username NAME`; store that token on the host as
+   `~/.local/share/agint-vm/NAME.token`.
+3. Create the repository with that owner's token:
+   `POST /api/v1/repos {"name":"REPO"}`.
+4. Add a separate SSH `Host` block (unique alias, `IdentityFile` = the new key),
+   then `git remote add … ssh://NAME@ALIAS/NAME/REPO.git`.
+
+Each owner needs a distinct key because `ssh_keys.public_key` is globally
+unique, and repository creation authenticates as the owner being created.
+Owner-only pushes still apply: the `agint` key can open issues on `vmlite/vmlite`
+but cannot push to it.
+
 ## Design notes
 
 * **Primitives over methods.** `internal/git` is a store over the git CLI;

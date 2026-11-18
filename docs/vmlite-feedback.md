@@ -14,6 +14,10 @@ guest, a reserved address, and reboot survival.
 | Networking | libvirt `default` NAT network, bridged to the host |
 | Goal | `git push`/`clone` and JSON API calls against the VM from the host |
 
+> These reports are filed on the test instance as issues **#1–#17** in
+> `vmlite/vmlite`. This document remains the upstream-ready writeup; the issues
+> are the live tracker.
+
 ## Summary
 
 | ID | Priority | Issue |
