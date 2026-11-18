@@ -30,12 +30,15 @@ REPO_NAME=${AGINT_VM_REPO:-agint}
 SSH_PORT=${AGINT_VM_SSH_PORT:-2222}
 HTTP_PORT=${AGINT_VM_HTTP_PORT:-8080}
 REMOTE=${AGINT_VM_REMOTE:-vm}
+SSH_ALIAS=${AGINT_VM_SSH_ALIAS:-agint-test}
 
 IMAGE_URL=https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
 IMAGE_SHA256=04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94
 
-SSH_URL="ssh://$OWNER@$IP:$SSH_PORT/$OWNER/$REPO_NAME.git"
+SSH_URL="ssh://$OWNER@$SSH_ALIAS/$OWNER/$REPO_NAME.git"
 API_URL="http://$IP:$HTTP_PORT"
+SSH_MARK_BEGIN='# >>> agint vm >>>'
+SSH_MARK_END='# <<< agint vm <<<'
 
 usage() {
 	sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
@@ -84,6 +87,36 @@ ensure_config() {
 }
 EOF
 	fi
+	ensure_ssh_config
+}
+
+ensure_ssh_config() {
+	mkdir -p "$HOME/.ssh"
+	chmod 700 "$HOME/.ssh"
+	config=$HOME/.ssh/config
+	tmp=$(mktemp)
+	if [ -f "$config" ]; then
+		awk -v begin="$SSH_MARK_BEGIN" -v end="$SSH_MARK_END" '
+			$0 == begin { skip = 1; next }
+			$0 == end { skip = 0; next }
+			!skip
+		' "$config" >"$tmp"
+	fi
+	cat >>"$tmp" <<EOF
+$SSH_MARK_BEGIN
+Host $SSH_ALIAS
+  HostName $IP
+  Port $SSH_PORT
+  User $OWNER
+  IdentityFile $KEY
+  IdentitiesOnly yes
+  StrictHostKeyChecking no
+  UserKnownHostsFile /dev/null
+  LogLevel ERROR
+$SSH_MARK_END
+EOF
+	mv "$tmp" "$config"
+	chmod 600 "$config"
 }
 
 reserve_ip() {
@@ -210,11 +243,11 @@ deploy() {
 }
 
 cmd_remote() {
+	ensure_config
 	git -C "$REPO_ROOT" remote get-url "$REMOTE" >/dev/null 2>&1 &&
 		git -C "$REPO_ROOT" remote set-url "$REMOTE" "$SSH_URL" ||
 		git -C "$REPO_ROOT" remote add "$REMOTE" "$SSH_URL"
-	git -C "$REPO_ROOT" config core.sshCommand \
-		"ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o LogLevel=ERROR"
+	git -C "$REPO_ROOT" config --unset core.sshCommand 2>/dev/null || true
 	git -C "$REPO_ROOT" remote -v | grep "^$REMOTE"
 }
 

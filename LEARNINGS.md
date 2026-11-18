@@ -146,5 +146,9 @@ Making the test VM durable required a few host-side details:
   `StateDirectory=agint`.
 * Each deploy rotates the API token and writes it to a `0600` file on the host,
   so tests never reuse a stale credential.
+* Keeping the key and port only in `core.sshCommand` made the remote usable from
+  one working tree but broke fresh clones. The script now maintains a marked
+  `Host agint-test` block in `~/.ssh/config`, so `ssh://agint@agint-test/...`
+  works from any clone without environment variables.
 
 
