@@ -83,6 +83,38 @@ CREATE TABLE IF NOT EXISTS issues (
     FOREIGN KEY(author_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS pulls (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    repo_id INTEGER NOT NULL,
+    number INTEGER NOT NULL,
+    author_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    base_branch TEXT NOT NULL,
+    base_sha TEXT NOT NULL,
+    head_branch TEXT NOT NULL,
+    head_sha TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'open',
+    additions INTEGER NOT NULL DEFAULT 0,
+    deletions INTEGER NOT NULL DEFAULT 0,
+    files INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    merged_at TEXT,
+    merged_sha TEXT,
+    UNIQUE(repo_id, number),
+    FOREIGN KEY(repo_id) REFERENCES repositories(id) ON DELETE CASCADE,
+    FOREIGN KEY(author_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pull_revisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pull_id INTEGER NOT NULL,
+    head_sha TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(pull_id, head_sha),
+    FOREIGN KEY(pull_id) REFERENCES pulls(id) ON DELETE CASCADE
+);
+
 ```
 
 ---
@@ -128,10 +160,19 @@ Authenticate external endpoints via `Authorization: Bearer <token>` hashed again
 | `GET` | `/api/v1/repos/{owner}/{name}/issues?state=open\|closed\|all` | List issue summaries, newest first (default `open`). |
 | `GET` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Fetch one issue with its body. |
 | `PATCH` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Close or reopen an issue (`{"state":"closed"}`); author or owner only. |
+| `POST` | `/api/v1/repos/{owner}/{name}/pulls` | Open a pull request with a frozen head; any authenticated user. |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls?state=open\|merged\|closed\|all` | List pull summaries (default `open`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}` | Fetch one pull with base/head SHAs and diff stats. |
+| `PATCH` | `/api/v1/repos/{owner}/{name}/pulls/{number}` | Close or reopen; author or owner only. |
+| `POST` | `/api/v1/repos/{owner}/{name}/pulls/{number}/refresh` | Re-pin base/head and re-check the 200-line/10-file caps. |
+| `POST` | `/api/v1/repos/{owner}/{name}/pulls/{number}/merge` | Fast-forward merge; owner only. |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}/diff` | Raw unified diff for review tools (`text/x-diff`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}/patch` | format-patch/mbox series for `git am` (`application/mbox`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}/revisions` | Pinned head SHAs for `git range-diff`. |
 | `POST` | `/api/v1/repos/{owner}/{name}/webhooks` | Register a webhook target URL; returns the generated signing secret once. |
 | `POST` | `/internal/hooks/post-receive` | Receive push events from bare repo hooks and enqueue webhook deliveries. |
 
-Users and API tokens are provisioned out of band with the CLI (`agint user create`), so no unauthenticated user-creation endpoint exists.
+Users and API tokens are provisioned out of band with the CLI (`agint user create`), so no unauthenticated user-creation endpoint exists. Pull requests pin the head SHA at open, cap changes at 200 lines and 10 files, and merge fast-forward only.
 
 ### D. Asynchronous Webhook Dispatcher (`/internal/webhook`)
 

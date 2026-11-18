@@ -117,6 +117,26 @@ only for `ls-remote`) so command results stay deterministic.
 - Adding the `agint` remote to an existing project must not steal its upstream:
   `git push agint main` (no `-u`) keeps `origin` as the tracking remote.
 
+## Pull requests as frozen review artifacts
+
+- A pull pins `head_sha` at open so a later push cannot change what is under
+  review. `refresh` re-pins base/head and records the new head in
+  `pull_revisions`; `git range-diff <old> <new>` then shows reviewer-relevant
+  deltas.
+- Size is measured as `additions + deletions` from `git diff --numstat
+  base...head`, plus file count. Binary entries add one file and zero lines.
+  The 200-line/10-file caps are hard rejections at open, refresh, and merge;
+  no override exists in v1.
+- Merges are fast-forward only: the current base tip must be an ancestor of the
+  frozen head, and `update-ref` uses the observed tip as the expected value.
+  A moved base yields `409 rebase_required`, never a merge commit.
+- The head is mirrored to `refs/pulls/<n>/head` for GUI clients, and the raw
+  `/diff` and `/patch` endpoints expose standard unified-diff and mbox formats.
+  This is the interop contract: no viewer plugins, no custom formats, no HTML.
+- A browser review page was deliberately rejected. The reviewer is guided to
+  tools they already use (`delta`, `difftastic`, `tig`, editors) in
+  `docs/review.md`; the forge only guarantees stable refs and standard output.
+
 ## API tokens
 
 Tokens are 32 random bytes hex-encoded with an `agint_` prefix. Only the

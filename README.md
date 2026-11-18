@@ -73,6 +73,15 @@ All `/api/v1` endpoints require `Authorization: Bearer <token>`.
 | `GET` | `/api/v1/repos/{owner}/{name}/issues?state=open\|closed\|all` | List issue summaries, newest first (default `open`). |
 | `GET` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Fetch one issue with its body. |
 | `PATCH` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Close or reopen (`{"state":"closed"}`); author or owner only. |
+| `POST` | `/api/v1/repos/{owner}/{name}/pulls` | Open a pull request (`{"title","body","base","head"}`); any authenticated user. |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls?state=open\|merged\|closed\|all` | List pull summaries (default `open`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}` | Fetch one pull with base/head SHAs and stats. |
+| `PATCH` | `/api/v1/repos/{owner}/{name}/pulls/{number}` | Close or reopen; author or owner only. |
+| `POST` | `/api/v1/repos/{owner}/{name}/pulls/{number}/refresh` | Re-pin base/head and re-check the caps. |
+| `POST` | `/api/v1/repos/{owner}/{name}/pulls/{number}/merge` | Fast-forward merge; owner only. |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}/diff?u=3` | Unified diff (`text/x-diff`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}/patch` | format-patch/mbox series (`application/mbox`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/pulls/{number}/revisions` | Pinned head SHAs, for `git range-diff`. |
 | `POST` | `/api/v1/repos/{owner}/{name}/webhooks` | Add a webhook target (`{"target_url"}`), returns the secret once. |
 | `POST` | `/internal/hooks/post-receive` | Loopback-only push hook receiver. |
 
@@ -134,6 +143,43 @@ Listing returns summaries without bodies; fetch a single issue for the full
 description. There are intentionally no comments, labels, or issue webhooks yet:
 agents poll `?state=open`, and closing is an explicit state change rather than a
 merge side effect.
+
+### Pull requests
+
+A pull request is a frozen commit for human review. Opening one records the
+`head_sha`; later pushes do not change the review until an explicit refresh.
+Only the repository owner can merge, and merges are fast-forward only.
+
+- **Caps**: 200 changed lines (`additions + deletions`) and 10 files. Over-limit
+  requests are rejected with `422 pull_too_large`; split the work instead.
+- **Frozen head**: `head_sha` is captured at open; `POST .../refresh` re-pins the
+  branch, recomputes stats, and records a revision.
+- **Fast-forward**: the current base tip must contain the pull head; otherwise
+  merge returns `409 rebase_required`.
+- **Interop**: the pull head is mirrored to `refs/pulls/{n}/head`, and raw diff,
+  mbox patch, and revision endpoints are provided for Git tools and diff viewers.
+- **No comments or approvals**; review feedback goes through issues or chat.
+
+```sh
+# Open (base defaults to the repository default branch)
+curl -sS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"title":"Add feature","body":"Refs #3","base":"main","head":"agent/feature"}' \
+  http://127.0.0.1:8080/api/v1/repos/alice/demo/pulls
+
+# Review
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8080/api/v1/repos/alice/demo/pulls/1
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8080/api/v1/repos/alice/demo/pulls/1/diff?u=3"
+
+# Merge
+curl -sS -X POST -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8080/api/v1/repos/alice/demo/pulls/1/merge
+```
+
+Reviewers who prefer their own tools should start with
+[`docs/review.md`](docs/review.md), which maps the endpoints to `delta`,
+`difftastic`, `tig`/`lazygit`, editors, and `git range-diff`.
 
 ### Webhooks
 
