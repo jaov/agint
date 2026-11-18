@@ -141,9 +141,16 @@ func TestPullLifecycleAndInterop(t *testing.T) {
 	resp = e.do(http.MethodGet, "/api/v1/repos/alice/demo/pulls/1/revisions", e.token, nil)
 	revisions := decode[[]struct {
 		HeadSHA string `json:"head_sha"`
+		Ref     string `json:"ref"`
 	}](t, resp)
 	if len(revisions) != 2 || revisions[0].HeadSHA != featureSHA || revisions[1].HeadSHA != secondSHA {
 		t.Fatalf("revisions = %+v", revisions)
+	}
+	if revisions[0].Ref != "refs/pulls/1/revisions/"+featureSHA || revisions[1].Ref != "refs/pulls/1/revisions/"+secondSHA {
+		t.Fatalf("revision refs = %+v", revisions)
+	}
+	if got := strings.TrimSpace(string(gitRun(t, bare, "rev-parse", revisions[1].Ref))); got != secondSHA {
+		t.Fatalf("revision ref = %s, want %s", got, secondSHA)
 	}
 
 	// Author cannot merge; owner can.

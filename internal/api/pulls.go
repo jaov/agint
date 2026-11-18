@@ -44,11 +44,16 @@ type pullDetail struct {
 
 type pullRevision struct {
 	HeadSHA   string `json:"head_sha"`
+	Ref       string `json:"ref"`
 	CreatedAt string `json:"created_at"`
 }
 
 func pullRef(number int64) string {
 	return fmt.Sprintf("refs/pulls/%d/head", number)
+}
+
+func pullRevisionRef(number int64, sha string) string {
+	return fmt.Sprintf("refs/pulls/%d/revisions/%s", number, sha)
 }
 
 func pullSummaryFor(repo db.Repo, pull db.Pull) pullSummary {
@@ -153,6 +158,10 @@ func (s *Server) createPull(w http.ResponseWriter, r *http.Request) {
 	pull.Author = user.Username
 	if err := s.store.WriteRef(r.Context(), repoDir, pullRef(pull.Number), headSHA); err != nil {
 		s.internalError(w, "record pull ref", err)
+		return
+	}
+	if err := s.store.WriteRef(r.Context(), repoDir, pullRevisionRef(pull.Number, headSHA), headSHA); err != nil {
+		s.internalError(w, "record pull revision ref", err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, pullDetailFor(repo, pull))
@@ -286,6 +295,10 @@ func (s *Server) refreshPull(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "update pull ref", err)
 		return
 	}
+	if err := s.store.WriteRef(r.Context(), repoDir, pullRevisionRef(pull.Number, headSHA), headSHA); err != nil {
+		s.internalError(w, "update pull revision ref", err)
+		return
+	}
 	writeJSON(w, http.StatusOK, pullDetailFor(repo, updated))
 }
 
@@ -405,7 +418,11 @@ func (s *Server) pullRevisions(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]pullRevision, 0, len(revisions))
 	for _, revision := range revisions {
-		out = append(out, pullRevision{HeadSHA: revision.HeadSHA, CreatedAt: revision.CreatedAt})
+		out = append(out, pullRevision{
+			HeadSHA:   revision.HeadSHA,
+			Ref:       pullRevisionRef(pull.Number, revision.HeadSHA),
+			CreatedAt: revision.CreatedAt,
+		})
 	}
 	writeJSON(w, http.StatusOK, out)
 }
