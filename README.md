@@ -164,6 +164,9 @@ share is mounted.
 Override locations with `AGINT_VM_STATE_DIR`, `AGINT_VM_CONFIG_DIR`,
 `AGINT_VM_NAME`, `AGINT_VM_IP`, `AGINT_VM_SSH_ALIAS`, and `AGINT_VM_REMOTE`.
 
+The vmlite friction encountered while building this workflow is documented in
+[`docs/vmlite-feedback.md`](docs/vmlite-feedback.md).
+
 ## Design notes
 
 * **Primitives over methods.** `internal/git` is a store over the git CLI;
