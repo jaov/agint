@@ -1,0 +1,5 @@
+/data/
+/forge
+*.db
+*.db-shm
+*.db-wal
