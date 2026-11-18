@@ -95,3 +95,30 @@ from the image directory's `SHA256SUMS`. Testing inside a guest validated that
 the binary runs without CGO, the ed25519 host key is generated on first boot,
 and Git-over-SSH works with a real OpenSSH client rather than only the embedded
 test harness.
+
+## The VM as a Git remote (dogfooding)
+
+The libvirt `auto` network hands the guest a `192.168.122.x` address that the
+host can reach directly, so the forge becomes a real remote by binding it to
+`0.0.0.0` and registering a host-generated key in the guest:
+
+```sh
+git remote add forge ssh://jesuso@192.168.122.130:2222/jesuso/agint.git
+git push -u forge main
+```
+
+Verified end to end: the host pushed all commits, cloned the repository back
+from the guest, and applied a patch through the HTTP API onto a
+`dogfood/vm-remote` branch that was then fetched as a normal remote branch.
+That branch + patch review is the intended pull-request primitive until an
+explicit PR object exists.
+
+Operational details learned:
+
+* `vmlite ssh --command` hangs if the guest background process inherits the
+  session's stdio; launch the server with `setsid ... </dev/null >log 2>&1 &`.
+* Guest `/tmp` is cleared on reboot, so the static binary must be copied again
+  after every `vmlite start`.
+* The guest's forge binds inside the VM; the host connects to the guest IP, not
+  to `127.0.0.1`, so no host port forwarding is involved.
+
