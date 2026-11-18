@@ -6,6 +6,22 @@ unified diff, so review works with whatever Git or diff tool you already use.
 If you only read this section: fetch `refs/pulls/<n>/head` and compare it with
 the base branch. Everything else is tooling.
 
+## Access
+
+You need two things:
+
+- A registered SSH key to fetch refs. Ask the repository owner to register it,
+  or use the key you already use for this forge.
+- An API token for the raw diff/patch endpoints. Tokens are per user, printed
+  once by `agint user token`, and must never be committed or pasted into a pull
+  request.
+
+If the forge is not already a remote:
+
+```sh
+git remote add agint "ssh://<owner>@<forge-host>/<owner>/<repo>.git"
+```
+
 ## What a pull request is
 
 - A repo-scoped number (`owner/repo#12`), a title, and a body.
