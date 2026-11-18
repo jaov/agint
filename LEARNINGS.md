@@ -80,6 +80,26 @@ printed fish startup errors about missing `$HOME/.cargo/env.fish` files, which
 polluted combined output. End-to-end tests set `SHELL=/bin/sh` (and read stdout
 only for `ls-remote`) so command results stay deterministic.
 
+## Issues as the smallest cross-repo primitive
+
+- Owner-only writes made a shared feedback repo awkward: a reporting agent could
+  not create a branch in a repo it does not own. Issues are metadata, so the
+  create path is open to any authenticated user while pushes and patches remain
+  owner-only.
+- Per-repo numbering uses `MAX(number) + 1` inside the same immediate SQLite
+  transaction as the insert. The single-connection pool serializes writers, so
+  no separate sequence table or retry loop is needed.
+- List responses omit issue bodies; agents fetch a summary list and then the one
+  issue they care about. This keeps polling cheap and context small.
+- `created_at`/`closed_at` are RFC3339 TEXT written by Go, avoiding driver
+  time-scanning quirks; reopening sets `closed_at` back to NULL.
+- There are no comments, labels, assignments, or issue webhooks. Triage polls
+  `?state=open`, and closing is an explicit PATCH rather than a merge side
+  effect.
+- Issues target a repository that must already exist, so the vmlite feedback
+  document cannot be migrated until that project is hosted on the instance;
+  `POST .../issues` returns 404 otherwise.
+
 ## API tokens
 
 Tokens are 32 random bytes hex-encoded with an `agint_` prefix. Only the

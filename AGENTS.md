@@ -68,6 +68,21 @@ CREATE TABLE IF NOT EXISTS webhooks (
     FOREIGN KEY(repo_id) REFERENCES repositories(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS issues (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    repo_id INTEGER NOT NULL,
+    number INTEGER NOT NULL,
+    author_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'open',
+    created_at TEXT NOT NULL,
+    closed_at TEXT,
+    UNIQUE(repo_id, number),
+    FOREIGN KEY(repo_id) REFERENCES repositories(id) ON DELETE CASCADE,
+    FOREIGN KEY(author_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 ```
 
 ---
@@ -109,6 +124,10 @@ Authenticate external endpoints via `Authorization: Bearer <token>` hashed again
 | `GET` | `/api/v1/repos/{owner}/{name}/stat/{base}/{head}` | Return raw `git diff --stat` text (`text/plain`). |
 | `GET` | `/api/v1/repos/{owner}/{name}/diff/{base}/{head}?u=3` | Return raw unified diff (`text/plain`) for direct LLM context ingestion. |
 | `POST` | `/api/v1/repos/{owner}/{name}/patch` | Accept a raw unified diff body, test/apply in a temporary worktree, commit to target branch, or return structured `.rej` error details (`422 Unprocessable Entity`). |
+| `POST` | `/api/v1/repos/{owner}/{name}/issues` | Open an issue (`{"title","body"}`); any authenticated user may do this. |
+| `GET` | `/api/v1/repos/{owner}/{name}/issues?state=open\|closed\|all` | List issue summaries, newest first (default `open`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Fetch one issue with its body. |
+| `PATCH` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Close or reopen an issue (`{"state":"closed"}`); author or owner only. |
 | `POST` | `/api/v1/repos/{owner}/{name}/webhooks` | Register a webhook target URL; returns the generated signing secret once. |
 | `POST` | `/internal/hooks/post-receive` | Receive push events from bare repo hooks and enqueue webhook deliveries. |
 

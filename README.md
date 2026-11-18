@@ -69,6 +69,10 @@ All `/api/v1` endpoints require `Authorization: Bearer <token>`.
 | `GET` | `/api/v1/repos/{owner}/{name}/stat/{base}/{head}` | `git diff --stat` as `text/plain`. |
 | `GET` | `/api/v1/repos/{owner}/{name}/diff/{base}/{head}?u=3` | Unified diff as `text/plain` (context 0-25). |
 | `POST` | `/api/v1/repos/{owner}/{name}/patch?base=&branch=&message=` | Apply a raw unified diff, commit it, advance the branch. |
+| `POST` | `/api/v1/repos/{owner}/{name}/issues` | Open an issue (`{"title","body"}`); any authenticated user may do this. |
+| `GET` | `/api/v1/repos/{owner}/{name}/issues?state=open\|closed\|all` | List issue summaries, newest first (default `open`). |
+| `GET` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Fetch one issue with its body. |
+| `PATCH` | `/api/v1/repos/{owner}/{name}/issues/{number}` | Close or reopen (`{"state":"closed"}`); author or owner only. |
 | `POST` | `/api/v1/repos/{owner}/{name}/webhooks` | Add a webhook target (`{"target_url"}`), returns the secret once. |
 | `POST` | `/internal/hooks/post-receive` | Loopback-only push hook receiver. |
 
@@ -106,6 +110,30 @@ A clean application returns `200` with `branch`, `base`, `commit`, `oldrev`, and
 A new branch plus patch application is the primitive pull-request flow: apply to
 a feature branch, review the diff, then apply the follow-up to the default
 branch.
+
+### Issues
+
+Issues are repo-scoped and numbered per repository. Any authenticated user can
+open an issue on any repository, which is how one repo's agent reports problems
+to another; only the issue author or the repo owner can close or reopen it.
+
+```sh
+curl -sS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"title":"State directory is not discoverable","body":"Reproduction..."}' \
+  http://127.0.0.1:8080/api/v1/repos/alice/demo/issues
+
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8080/api/v1/repos/alice/demo/issues?state=open"
+
+curl -sS -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"state":"closed"}' \
+  http://127.0.0.1:8080/api/v1/repos/alice/demo/issues/1
+```
+
+Listing returns summaries without bodies; fetch a single issue for the full
+description. There are intentionally no comments, labels, or issue webhooks yet:
+agents poll `?state=open`, and closing is an explicit state change rather than a
+merge side effect.
 
 ### Webhooks
 
