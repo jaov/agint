@@ -24,11 +24,11 @@ func TestUserAndKeyCommands(t *testing.T) {
 		t.Fatalf("user create: %v", err)
 	}
 	token := strings.TrimSpace(stdout.String())
-	if !strings.HasPrefix(token, "forge_") {
+	if !strings.HasPrefix(token, "agint_") {
 		t.Fatalf("token = %q", token)
 	}
 
-	database, err := db.Open(context.Background(), filepath.Join(dataDir, "forge.db"))
+	database, err := db.Open(context.Background(), filepath.Join(dataDir, "agint.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestUserAndKeyCommands(t *testing.T) {
 	if err := run([]string{"user", "token", "-data-dir", dataDir, "-username", "alice"}, stdout, &bytes.Buffer{}); err != nil {
 		t.Fatalf("user token: %v", err)
 	}
-	if rotated := strings.TrimSpace(stdout.String()); rotated == token || !strings.HasPrefix(rotated, "forge_") {
+	if rotated := strings.TrimSpace(stdout.String()); rotated == token || !strings.HasPrefix(rotated, "agint_") {
 		t.Fatalf("rotated token = %q", rotated)
 	}
 
@@ -79,7 +79,7 @@ func TestUserAndKeyCommands(t *testing.T) {
 
 func TestRepoListAndUnknownCommand(t *testing.T) {
 	dataDir := filepath.Join(t.TempDir(), "data")
-	database, err := db.Open(context.Background(), filepath.Join(dataDir, "forge.db"))
+	database, err := db.Open(context.Background(), filepath.Join(dataDir, "agint.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,7 @@ import (
 
 func TestOpenMigratesAndPersists(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "nested", "forge.db")
+	path := filepath.Join(t.TempDir(), "nested", "agint.db")
 
 	first, err := Open(ctx, path)
 	if err != nil {
@@ -46,7 +46,7 @@ func TestOpenMigratesAndPersists(t *testing.T) {
 
 func TestOwnerNamespaceAndQueries(t *testing.T) {
 	ctx := context.Background()
-	d, err := Open(ctx, filepath.Join(t.TempDir(), "forge.db"))
+	d, err := Open(ctx, filepath.Join(t.TempDir(), "agint.db"))
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestOwnerNamespaceAndQueries(t *testing.T) {
 
 func TestSSHKeysAndWebhooks(t *testing.T) {
 	ctx := context.Background()
-	d, err := Open(ctx, filepath.Join(t.TempDir(), "forge.db"))
+	d, err := Open(ctx, filepath.Join(t.TempDir(), "agint.db"))
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}

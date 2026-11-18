@@ -1,4 +1,4 @@
-# AGENTS.md — Architectural & Implementation Specification for Minimalist Agent-First Git Forge
+# AGENTS.md — Architectural & Implementation Specification for agint, an Agent-First Git Forge
 
 ## 0. LEARNINGS.md
 Every time you learn something while implementing this, add it to LEARNINGS.md, including the problem you encountered and how you resolved it.
@@ -16,7 +16,7 @@ Build a single-binary, zero-bloat Git forge in Go backed by SQLite, optimized fo
 Structure the repository cleanly using standard Go project conventions:
 
 ```text
-/cmd/forge/main.go          # Entrypoint: CLI, initializes SQLite, starts SSH & HTTP servers concurrently
+/cmd/agint/main.go          # Entrypoint: CLI, initializes SQLite, starts SSH & HTTP servers concurrently
 /internal/app/              # Composition root: owns listeners, wiring, graceful shutdown
 /internal/db/               # SQLite schema migrations and plain SQL query functions
 /internal/auth/             # API token generation and hashing
@@ -112,12 +112,12 @@ Authenticate external endpoints via `Authorization: Bearer <token>` hashed again
 | `POST` | `/api/v1/repos/{owner}/{name}/webhooks` | Register a webhook target URL; returns the generated signing secret once. |
 | `POST` | `/internal/hooks/post-receive` | Receive push events from bare repo hooks and enqueue webhook deliveries. |
 
-Users and API tokens are provisioned out of band with the CLI (`forge user create`), so no unauthenticated user-creation endpoint exists.
+Users and API tokens are provisioned out of band with the CLI (`agint user create`), so no unauthenticated user-creation endpoint exists.
 
 ### D. Asynchronous Webhook Dispatcher (`/internal/webhook`)
 
 * Use a bounded buffered Go channel (`make(chan PushEvent, 256)`) drained by a small worker pool.
-* Sign outbound HTTP JSON payloads using HMAC-SHA256 (`X-Forge-Signature-256`) with `webhooks.secret`.
+* Sign outbound HTTP JSON payloads using HMAC-SHA256 (`X-Agint-Signature-256`) with `webhooks.secret`.
 * Implement exponential backoff retries (e.g., 3 attempts: 1s, 5s, 15s) with strict HTTP client timeouts (`10s`).
 
 ---
@@ -137,8 +137,8 @@ These preferences outrank cleverness and feature parity. When in doubt, choose t
 1. **Primitives that compose.** Prefer a small number of orthogonal, well-abstracted primitives (a store, a runner, a dispatcher) that callers combine, over wide interfaces with many one-off methods. A new behavior should usually be a new composition, not a new endpoint, package, or abstraction layer.
 2. **Simplicity and low maintenance.** Fewer features, fewer dependencies, and less code win. Do not add an endpoint, table, background worker, or third-party module unless the existing primitives cannot express the need. Every dependency must justify its build and upgrade cost. Standard library first.
 3. **Small, orthogonal commits.** Each commit should do one thing, be cherry-pickable, and be deletable on its own. Avoid mixing refactors, formatting, and behavior changes; avoid commits that only make sense as part of a chain.
-4. **Dogfood continuously.** The forge is the tool we use to build the forge. New code reaching `main` for this project should be integrated through pull requests in a running instance of the forge, not by pushing directly to `main` once the machinery supports it. Exercise new API/SSH behavior against our own repository as part of normal development, not only in tests.
-5. **Automate repeated Git ceremony.** If you notice yourself running the same sequence of Git commands more than a couple of times (creating a branch, producing a patch, applying it, syncing a worktree), stop and fold that sequence into the forge's primitives or CLI instead of repeating it by hand.
+4. **Dogfood continuously.** agint is the tool we use to build agint. New code reaching `main` for this project should be integrated through pull requests in a running instance of agint, not by pushing directly to `main` once the machinery supports it. Exercise new API/SSH behavior against our own repository as part of normal development, not only in tests.
+5. **Automate repeated Git ceremony.** If you notice yourself running the same sequence of Git commands more than a couple of times (creating a branch, producing a patch, applying it, syncing a worktree), stop and fold that sequence into agint's primitives or CLI instead of repeating it by hand.
 
 
 ```

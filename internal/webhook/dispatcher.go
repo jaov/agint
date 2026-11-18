@@ -170,7 +170,7 @@ func (d *Dispatcher) post(ctx context.Context, endpoint Endpoint, body []byte) e
 		return fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "forge-webhook/1")
+	req.Header.Set("User-Agent", "agint-webhook/1")
 	req.Header.Set(SignatureHeader, Sign(endpoint.Secret, body))
 
 	resp, err := d.opts.Client.Do(req)

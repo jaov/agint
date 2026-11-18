@@ -67,7 +67,7 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	ctx := context.Background()
-	database, err := db.Open(ctx, filepath.Join(t.TempDir(), "forge.db"))
+	database, err := db.Open(ctx, filepath.Join(t.TempDir(), "agint.db"))
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}

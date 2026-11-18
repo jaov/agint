@@ -31,7 +31,7 @@ type Config struct {
 	Logger         *slog.Logger
 }
 
-// App owns every long-lived forge component.
+// App owns every long-lived agint component.
 type App struct {
 	DB     *db.DB
 	Store  *git.Store
@@ -63,7 +63,7 @@ func New(cfg Config) (*App, error) {
 		cfg.Logger = slog.Default()
 	}
 
-	database, err := db.Open(context.Background(), filepath.Join(cfg.DataDir, "forge.db"))
+	database, err := db.Open(context.Background(), filepath.Join(cfg.DataDir, "agint.db"))
 	if err != nil {
 		return nil, err
 	}

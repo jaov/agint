@@ -192,8 +192,8 @@ func (h *harness) git(keyPath, dir string, args ...string) (string, error) {
 		"GIT_CONFIG_SYSTEM="+os.DevNull,
 		"HOME="+h.home,
 		"SHELL=/bin/sh",
-		"GIT_AUTHOR_NAME=Agent", "GIT_AUTHOR_EMAIL=agent@forge",
-		"GIT_COMMITTER_NAME=Agent", "GIT_COMMITTER_EMAIL=agent@forge",
+		"GIT_AUTHOR_NAME=Agent", "GIT_AUTHOR_EMAIL=agent@agint",
+		"GIT_COMMITTER_NAME=Agent", "GIT_COMMITTER_EMAIL=agent@agint",
 	)
 	out, err := cmd.CombinedOutput()
 	return strings.TrimSpace(string(out)), err

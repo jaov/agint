@@ -8,7 +8,7 @@ import (
 	"fmt"
 )
 
-const tokenPrefix = "forge_"
+const tokenPrefix = "agint_"
 
 // NewToken returns a fresh random API token and the hash that is stored in the
 // database. The plaintext token is shown to the user exactly once.

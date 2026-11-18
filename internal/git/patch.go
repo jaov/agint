@@ -74,10 +74,10 @@ func (s *Store) ApplyPatch(ctx context.Context, repoDir, base, branch, message, 
 		message = "Apply patch via API"
 	}
 	if authorName == "" {
-		authorName = "forge"
+		authorName = "agint"
 	}
 	if authorEmail == "" {
-		authorEmail = "forge@localhost"
+		authorEmail = "agint@localhost"
 	}
 
 	applyBase := baseOID

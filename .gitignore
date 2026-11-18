@@ -1,5 +1,5 @@
 /data/
-/forge
+/agint
 *.db
 *.db-shm
 *.db-wal

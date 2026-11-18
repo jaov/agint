@@ -9,7 +9,7 @@ import (
 )
 
 // SignatureHeader carries the HMAC-SHA256 hex digest of the JSON body.
-const SignatureHeader = "X-Forge-Signature-256"
+const SignatureHeader = "X-Agint-Signature-256"
 
 // Endpoint is one delivery target and its signing secret.
 type Endpoint struct {
@@ -17,7 +17,7 @@ type Endpoint struct {
 	Secret string
 }
 
-// Event is a push observed by the forge.
+// Event is a push observed by agint.
 type Event struct {
 	Repo       string
 	OldRev     string

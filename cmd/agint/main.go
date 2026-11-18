@@ -1,4 +1,4 @@
-// Command forge is a minimal, agent-first Git forge: embedded SSH transport,
+// Command agint is a minimal, agent-first Git forge: embedded SSH transport,
 // JSON over HTTP, and bare repositories on disk.
 package main
 
@@ -25,29 +25,29 @@ import (
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
-		fmt.Fprintf(os.Stderr, "forge: %v\n", err)
+		fmt.Fprintf(os.Stderr, "agint: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-const usage = `forge is a small Git forge for agents.
+const usage = `agint is a small Git forge for agents.
 
 Usage:
-  forge [serve] [flags]                 run the SSH and HTTP servers
-  forge user create -username NAME      create a user and print its API token
-  forge user token -username NAME       rotate and print a user's API token
-  forge key add -username NAME -key F   register an SSH public key (F or "-" for stdin)
-  forge repo list [-owner NAME]         list repositories
+  agint [serve] [flags]                 run the SSH and HTTP servers
+  agint user create -username NAME      create a user and print its API token
+  agint user token -username NAME       rotate and print a user's API token
+  agint key add -username NAME -key F   register an SSH public key (F or "-" for stdin)
+  agint repo list [-owner NAME]         list repositories
 
 Serve flags (env in parentheses):
-  -data-dir DIR    database, repositories, host key   (FORGE_DATA_DIR, default "data")
-  -ssh-addr ADDR   SSH listen address                 (FORGE_SSH_ADDR, default ":2222")
-  -http-addr ADDR  HTTP listen address                (FORGE_HTTP_ADDR, default ":8080")
-  -host-key PATH   SSH host key path                  (FORGE_HOST_KEY, default <data-dir>/host_key)
+  -data-dir DIR    database, repositories, host key   (AGINT_DATA_DIR, default "data")
+  -ssh-addr ADDR   SSH listen address                 (AGINT_SSH_ADDR, default ":2222")
+  -http-addr ADDR  HTTP listen address                (AGINT_HTTP_ADDR, default ":8080")
+  -host-key PATH   SSH host key path                  (AGINT_HOST_KEY, default <data-dir>/host_key)
 
 Other env:
-  FORGE_INTERNAL_URL  base URL push hooks should call (default derived from -http-addr)
-  FORGE_LOG_LEVEL     debug, info, warn, or error (default info)
+  AGINT_INTERNAL_URL  base URL push hooks should call (default derived from -http-addr)
+  AGINT_LOG_LEVEL     debug, info, warn, or error (default info)
 `
 
 func run(args []string, stdout, stderr io.Writer) error {
@@ -67,17 +67,17 @@ func run(args []string, stdout, stderr io.Writer) error {
 		_, err := fmt.Fprint(stdout, usage)
 		return err
 	default:
-		return fmt.Errorf("unknown command %q (try forge help)", args[0])
+		return fmt.Errorf("unknown command %q (try agint help)", args[0])
 	}
 }
 
 func serve(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dataDir := fs.String("data-dir", envOr("FORGE_DATA_DIR", "data"), "data directory")
-	sshAddr := fs.String("ssh-addr", envOr("FORGE_SSH_ADDR", ":2222"), "SSH listen address")
-	httpAddr := fs.String("http-addr", envOr("FORGE_HTTP_ADDR", ":8080"), "HTTP listen address")
-	hostKey := fs.String("host-key", envOr("FORGE_HOST_KEY", ""), "SSH host key path")
+	dataDir := fs.String("data-dir", envOr("AGINT_DATA_DIR", "data"), "data directory")
+	sshAddr := fs.String("ssh-addr", envOr("AGINT_SSH_ADDR", ":2222"), "SSH listen address")
+	httpAddr := fs.String("http-addr", envOr("AGINT_HTTP_ADDR", ":8080"), "HTTP listen address")
+	hostKey := fs.String("host-key", envOr("AGINT_HOST_KEY", ""), "SSH host key path")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -88,7 +88,7 @@ func serve(args []string, stdout, stderr io.Writer) error {
 		SSHAddr:     *sshAddr,
 		HTTPAddr:    *httpAddr,
 		HostKeyPath: *hostKey,
-		InternalURL: os.Getenv("FORGE_INTERNAL_URL"),
+		InternalURL: os.Getenv("AGINT_INTERNAL_URL"),
 		Logger:      logger,
 	})
 	if err != nil {
@@ -98,7 +98,7 @@ func serve(args []string, stdout, stderr io.Writer) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	logger.Info("forge listening",
+	logger.Info("agint listening",
 		"ssh", application.SSHAddr(),
 		"http", application.HTTPAddr(),
 		"data_dir", *dataDir,
@@ -108,13 +108,13 @@ func serve(args []string, stdout, stderr io.Writer) error {
 
 func userCmd(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: forge user create|token -username NAME")
+		return errors.New("usage: agint user create|token -username NAME")
 	}
 	switch args[0] {
 	case "create":
 		fs := flag.NewFlagSet("user create", flag.ContinueOnError)
 		fs.SetOutput(stderr)
-		dataDir := fs.String("data-dir", envOr("FORGE_DATA_DIR", "data"), "data directory")
+		dataDir := fs.String("data-dir", envOr("AGINT_DATA_DIR", "data"), "data directory")
 		username := fs.String("username", "", "username")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
@@ -145,7 +145,7 @@ func userCmd(args []string, stdout, stderr io.Writer) error {
 	case "token":
 		fs := flag.NewFlagSet("user token", flag.ContinueOnError)
 		fs.SetOutput(stderr)
-		dataDir := fs.String("data-dir", envOr("FORGE_DATA_DIR", "data"), "data directory")
+		dataDir := fs.String("data-dir", envOr("AGINT_DATA_DIR", "data"), "data directory")
 		username := fs.String("username", "", "username")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
@@ -177,11 +177,11 @@ func userCmd(args []string, stdout, stderr io.Writer) error {
 
 func keyCmd(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 || args[0] != "add" {
-		return errors.New("usage: forge key add -username NAME -key PATH|-")
+		return errors.New("usage: agint key add -username NAME -key PATH|-")
 	}
 	fs := flag.NewFlagSet("key add", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dataDir := fs.String("data-dir", envOr("FORGE_DATA_DIR", "data"), "data directory")
+	dataDir := fs.String("data-dir", envOr("AGINT_DATA_DIR", "data"), "data directory")
 	username := fs.String("username", "", "username")
 	keyPath := fs.String("key", "-", "public key file, or - for stdin")
 	if err := fs.Parse(args[1:]); err != nil {
@@ -230,11 +230,11 @@ func keyCmd(args []string, stdout, stderr io.Writer) error {
 
 func repoCmd(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 || args[0] != "list" {
-		return errors.New("usage: forge repo list [-owner NAME]")
+		return errors.New("usage: agint repo list [-owner NAME]")
 	}
 	fs := flag.NewFlagSet("repo list", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	dataDir := fs.String("data-dir", envOr("FORGE_DATA_DIR", "data"), "data directory")
+	dataDir := fs.String("data-dir", envOr("AGINT_DATA_DIR", "data"), "data directory")
 	owner := fs.String("owner", "", "only this owner")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -258,7 +258,7 @@ func repoCmd(args []string, stdout, stderr io.Writer) error {
 }
 
 func openDB(dataDir string) (*db.DB, error) {
-	database, err := db.Open(context.Background(), filepath.Join(dataDir, "forge.db"))
+	database, err := db.Open(context.Background(), filepath.Join(dataDir, "agint.db"))
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +274,7 @@ func envOr(key, fallback string) string {
 
 func newLogger(w io.Writer) *slog.Logger {
 	level := slog.LevelInfo
-	switch strings.ToLower(os.Getenv("FORGE_LOG_LEVEL")) {
+	switch strings.ToLower(os.Getenv("AGINT_LOG_LEVEL")) {
 	case "debug":
 		level = slog.LevelDebug
 	case "warn":

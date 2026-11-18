@@ -14,7 +14,7 @@ import (
 	sqlite "modernc.org/sqlite"
 )
 
-// DB is the forge database handle.
+// DB is the agint database handle.
 type DB struct {
 	sql *sql.DB
 }

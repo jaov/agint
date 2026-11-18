@@ -23,7 +23,7 @@ import (
 	"agint/internal/git"
 )
 
-// Server accepts SSH sessions from authenticated forge users.
+// Server accepts SSH sessions from authenticated agint users.
 type Server struct {
 	addr        string
 	hostKeyPath string
@@ -58,7 +58,7 @@ func New(addr, hostKeyPath string, database *db.DB, store *git.Store, logger *sl
 	}
 
 	s.cfg = &xssh.ServerConfig{
-		ServerVersion: "SSH-2.0-forge",
+		ServerVersion: "SSH-2.0-agint",
 		MaxAuthTries:  6,
 		PublicKeyCallback: func(_ xssh.ConnMetadata, key xssh.PublicKey) (*xssh.Permissions, error) {
 			normalized := string(xssh.MarshalAuthorizedKey(key))
@@ -236,23 +236,23 @@ func (s *Server) handleSession(ctx context.Context, log *slog.Logger, channel xs
 func (s *Server) runCommand(ctx context.Context, log *slog.Logger, channel xssh.Channel, raw, protocol string, userID int64) int {
 	prog, owner, name, err := parseGitCommand(raw)
 	if err != nil {
-		_, _ = fmt.Fprintf(channel.Stderr(), "forge: %v\n", err)
+		_, _ = fmt.Fprintf(channel.Stderr(), "agint: %v\n", err)
 		return 1
 	}
 	repo, err := s.db.RepoByOwnerName(ctx, owner, name)
 	if err != nil {
-		_, _ = fmt.Fprintf(channel.Stderr(), "forge: repository %s/%s not found\n", owner, name)
+		_, _ = fmt.Fprintf(channel.Stderr(), "agint: repository %s/%s not found\n", owner, name)
 		return 1
 	}
 	if prog == "git-receive-pack" && repo.OwnerID != userID {
-		_, _ = fmt.Fprintf(channel.Stderr(), "forge: only the repository owner may push\n")
+		_, _ = fmt.Fprintf(channel.Stderr(), "agint: only the repository owner may push\n")
 		return 1
 	}
 
 	binary, err := exec.LookPath(prog)
 	if err != nil {
 		log.Error("git transport binary missing", "program", prog, "error", err)
-		_, _ = fmt.Fprintf(channel.Stderr(), "forge: %s is not installed\n", prog)
+		_, _ = fmt.Fprintf(channel.Stderr(), "agint: %s is not installed\n", prog)
 		return 1
 	}
 	cmd := exec.CommandContext(ctx, binary, s.store.RepoDir(owner, name))
@@ -274,7 +274,7 @@ func (s *Server) runCommand(ctx context.Context, log *slog.Logger, channel xssh.
 			return exitErr.ExitCode()
 		}
 		log.Error("git transport failed", "program", prog, "repo", owner+"/"+name, "error", err)
-		_, _ = fmt.Fprintf(channel.Stderr(), "forge: %v\n", err)
+		_, _ = fmt.Fprintf(channel.Stderr(), "agint: %v\n", err)
 		return 1
 	}
 	return 0

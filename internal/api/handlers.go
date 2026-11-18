@@ -192,7 +192,7 @@ func (s *Server) applyPatch(w http.ResponseWriter, r *http.Request) {
 		r.Context(),
 		s.store.RepoDir(repo.Owner, repo.Name),
 		base, branch, message,
-		user.Username, user.Username+"@forge",
+		user.Username, user.Username+"@agint",
 		body,
 	)
 	if err != nil {

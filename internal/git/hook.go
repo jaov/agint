@@ -8,9 +8,9 @@ import (
 )
 
 // The hook reads the internal URL at push time and never fails the push: a
-// forge outage must not cost an agent its ref update.
+// agint outage must not cost an agent its ref update.
 const hookTemplate = `#!/bin/sh
-# Installed by forge. Relays push events to the internal API.
+# Installed by agint. Relays push events to the internal API.
 url_file={{URL_FILE}}
 repo={{REPO}}
 [ -r "$url_file" ] || exit 0

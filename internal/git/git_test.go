@@ -247,7 +247,7 @@ func TestApplyPatchCreatesAndAdvancesBranches(t *testing.T) {
 	ctx := context.Background()
 
 	first := makePatch(t, work, "one\ntwo\nthree\nfour\n")
-	result, err := store.ApplyPatch(ctx, bare, "main", "feature", "add four", "alice", "alice@forge", first)
+	result, err := store.ApplyPatch(ctx, bare, "main", "feature", "add four", "alice", "alice@agint", first)
 	if err != nil {
 		t.Fatalf("apply first patch: %v", err)
 	}
@@ -268,7 +268,7 @@ func TestApplyPatchCreatesAndAdvancesBranches(t *testing.T) {
 	runIn(t, work, "fetch", "-q", bare, "feature")
 	runIn(t, work, "reset", "-q", "--hard", "FETCH_HEAD")
 	second := makePatch(t, work, "one\ntwo\nthree\nfour\nfive\n")
-	result2, err := store.ApplyPatch(ctx, bare, "feature", "feature", "add five", "alice", "alice@forge", second)
+	result2, err := store.ApplyPatch(ctx, bare, "feature", "feature", "add five", "alice", "alice@agint", second)
 	if err != nil {
 		t.Fatalf("apply second patch: %v", err)
 	}
@@ -283,7 +283,7 @@ func TestApplyPatchCreatesAndAdvancesBranches(t *testing.T) {
 	runIn(t, work, "fetch", "-q", bare, "main")
 	runIn(t, work, "reset", "-q", "--hard", "FETCH_HEAD")
 	third := makePatch(t, work, "zero\none\ntwo\nthree\n")
-	if _, err := store.ApplyPatch(ctx, bare, "main", "main", "prepend", "alice", "alice@forge", third); err != nil {
+	if _, err := store.ApplyPatch(ctx, bare, "main", "main", "prepend", "alice", "alice@agint", third); err != nil {
 		t.Fatalf("apply to main: %v", err)
 	}
 	if got := string(runRaw(t, bare, "show", "main:file.txt")); got != "zero\none\ntwo\nthree\n" {
@@ -302,11 +302,11 @@ func TestApplyPatchConflicts(t *testing.T) {
 	patchA := makePatch(t, work, "ONE\ntwo\nthree\n")
 	patchB := makePatch(t, work, "UNO\ntwo\nthree\n")
 
-	applied, err := store.ApplyPatch(ctx, bare, "main", "feature", "a", "alice", "alice@forge", patchA)
+	applied, err := store.ApplyPatch(ctx, bare, "main", "feature", "a", "alice", "alice@agint", patchA)
 	if err != nil {
 		t.Fatalf("apply patch A: %v", err)
 	}
-	_, err = store.ApplyPatch(ctx, bare, "main", "feature", "b", "alice", "alice@forge", patchB)
+	_, err = store.ApplyPatch(ctx, bare, "main", "feature", "b", "alice", "alice@agint", patchB)
 	var conflict *ConflictError
 	if !errors.As(err, &conflict) {
 		t.Fatalf("conflict error = %v, want *ConflictError", err)
@@ -339,19 +339,19 @@ func TestApplyPatchValidation(t *testing.T) {
 	ctx := context.Background()
 	patch := []byte("diff --git a/file.txt b/file.txt\n")
 
-	if _, err := store.ApplyPatch(ctx, bare, "missing", "feature", "m", "alice", "alice@forge", patch); !errors.Is(err, ErrInvalidRef) {
+	if _, err := store.ApplyPatch(ctx, bare, "missing", "feature", "m", "alice", "alice@agint", patch); !errors.Is(err, ErrInvalidRef) {
 		t.Fatalf("missing base error = %v", err)
 	}
-	if _, err := store.ApplyPatch(ctx, bare, "main", "-bad", "m", "alice", "alice@forge", patch); !errors.Is(err, ErrInvalidRef) {
+	if _, err := store.ApplyPatch(ctx, bare, "main", "-bad", "m", "alice", "alice@agint", patch); !errors.Is(err, ErrInvalidRef) {
 		t.Fatalf("bad branch error = %v", err)
 	}
-	if _, err := store.ApplyPatch(ctx, bare, "main", "feature", "m", "alice", "alice@forge", []byte(" \n")); !errors.Is(err, ErrNoChanges) {
+	if _, err := store.ApplyPatch(ctx, bare, "main", "feature", "m", "alice", "alice@agint", []byte(" \n")); !errors.Is(err, ErrNoChanges) {
 		t.Fatalf("empty patch error = %v", err)
 	}
 	if err := store.ApplyPatchDryRun(ctx, bare, head, []byte("")); !errors.Is(err, ErrNoChanges) {
 		t.Fatalf("empty dry run error = %v", err)
 	}
-	if _, err := store.ApplyPatch(ctx, bare, "main", "main", "m", "alice", "alice@forge", []byte("not a patch\n")); err == nil {
+	if _, err := store.ApplyPatch(ctx, bare, "main", "main", "m", "alice", "alice@agint", []byte("not a patch\n")); err == nil {
 		t.Fatalf("garbage patch unexpectedly applied")
 	}
 

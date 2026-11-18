@@ -1,37 +1,42 @@
-# forge
+<h1 align="center">agint</h1>
 
-A single-binary, agent-first Git forge. Embedded SSH for Git transport, a small
-JSON API over HTTP, bare repositories on disk, and SQLite for metadata. No HTML,
-no JavaScript, no frontend, no ORM.
+<p align="center">
+  <strong>ag</strong>ent + <strong>g</strong>it<br>
+  <em>A single-binary Git forge for autonomous coding agents.</em>
+</p>
+
+agint is a single-binary Git forge: embedded SSH for Git transport, a small JSON
+API over HTTP, bare repositories on disk, and SQLite for metadata. No HTML, no
+JavaScript, no frontend, no ORM.
 
 ## Build and run
 
 ```sh
-go build ./cmd/forge
+go build ./cmd/agint
 
 # Create the first user; the token is printed once.
-./forge user create -data-dir ./data -username alice > token.txt
+./agint user create -data-dir ./data -username alice > token.txt
 
 # Register a public key for that user.
-./forge key add -data-dir ./data -username alice -key ~/.ssh/id_ed25519.pub
+./agint key add -data-dir ./data -username alice -key ~/.ssh/id_ed25519.pub
 
 # Serve SSH on :2222 and HTTP on :8080.
-./forge serve -data-dir ./data
+./agint serve -data-dir ./data
 ```
 
 Configuration is flags plus environment variables:
 
 | Flag | Environment | Default |
 | --- | --- | --- |
-| `-data-dir` | `FORGE_DATA_DIR` | `data` |
-| `-ssh-addr` | `FORGE_SSH_ADDR` | `:2222` |
-| `-http-addr` | `FORGE_HTTP_ADDR` | `:8080` |
-| `-host-key` | `FORGE_HOST_KEY` | `<data-dir>/host_key` |
-| | `FORGE_INTERNAL_URL` | derived from the HTTP listener |
-| | `FORGE_LOG_LEVEL` | `info` |
+| `-data-dir` | `AGINT_DATA_DIR` | `data` |
+| `-ssh-addr` | `AGINT_SSH_ADDR` | `:2222` |
+| `-http-addr` | `AGINT_HTTP_ADDR` | `:8080` |
+| `-host-key` | `AGINT_HOST_KEY` | `<data-dir>/host_key` |
+| | `AGINT_INTERNAL_URL` | derived from the HTTP listener |
+| | `AGINT_LOG_LEVEL` | `info` |
 
 On first boot the server generates an ed25519 host key. Repositories live at
-`<data-dir>/repos/<owner>/<name>.git`; the database is `<data-dir>/forge.db`.
+`<data-dir>/repos/<owner>/<name>.git`; the database is `<data-dir>/agint.db`.
 
 ## Using it
 
@@ -114,7 +119,7 @@ The response includes the generated `secret`. Deliveries are asynchronous, signe
 with HMAC-SHA256 over the exact body:
 
 ```
-X-Forge-Signature-256: sha256=<hex digest>
+X-Agint-Signature-256: sha256=<hex digest>
 ```
 
 Payload:

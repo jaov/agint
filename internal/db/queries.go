@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-// User is a forge account.
+// User is an agint account.
 type User struct {
 	ID       int64
 	Username string
